@@ -86,20 +86,23 @@ class PowerUp {
     const pulse = 0.7 + 0.3 * Math.sin(this.age * 5);
     const fade  = this.ttl < 2 ? this.ttl / 2 : 1;
     const alpha = (0.55 + 0.45 * pulse) * fade;
+    const isShield = this.type === 'shield';
+    const color  = isShield ? '90,170,255' : '0,255,220';
+    const letter = isShield ? 'E' : 'V';
     ctx.save();
     ctx.translate(this.x, this.y);
-    ctx.strokeStyle = `rgba(0,255,220,${alpha.toFixed(2)})`;
-    ctx.fillStyle   = `rgba(0,255,220,${(alpha * 0.12).toFixed(2)})`;
+    ctx.strokeStyle = `rgba(${color},${alpha.toFixed(2)})`;
+    ctx.fillStyle   = `rgba(${color},${(alpha * 0.12).toFixed(2)})`;
     ctx.lineWidth   = 1.8;
     ctx.beginPath();
     ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = `rgba(0,255,220,${alpha.toFixed(2)})`;
+    ctx.fillStyle = `rgba(${color},${alpha.toFixed(2)})`;
     ctx.font = 'bold 14px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('V', 0, 1);
+    ctx.fillText(letter, 0, 1);
     ctx.restore();
   }
 }
@@ -207,6 +210,8 @@ class Ship {
     this.invincible    = 3;
     this.shootCooldown = 0;
     this.speedBoost    = 0;
+    this.shieldTime    = 0;
+    this.shieldFlash   = 0;
     this.dead          = false;
   }
 
@@ -215,6 +220,8 @@ class Ship {
     if (this.invincible    > 0) this.invincible    -= dt;
     if (this.shootCooldown > 0) this.shootCooldown -= dt;
     if (this.speedBoost    > 0) this.speedBoost    -= dt;
+    if (this.shieldTime    > 0) this.shieldTime    -= dt;
+    if (this.shieldFlash   > 0) this.shieldFlash   -= dt;
 
     const boost  = this.speedBoost > 0 ? 2 : 1;
     const ROT    = 3.5 * boost;   // rad/s
@@ -247,6 +254,22 @@ class Ship {
 
   draw() {
     if (this.dead) return;
+
+    // Escudo: anillo centrado en la nave, visible también durante el parpadeo
+    if (this.shieldTime > 0) {
+      const flash = this.shieldFlash > 0 ? this.shieldFlash / 0.2 : 0;
+      const alpha = Math.min(1, 0.5 + 0.2 * Math.sin(this.shieldTime * 6) + flash * 0.4);
+      ctx.save();
+      ctx.strokeStyle = `rgba(90,170,255,${alpha.toFixed(2)})`;
+      ctx.fillStyle   = `rgba(90,170,255,${(alpha * 0.08).toFixed(2)})`;
+      ctx.lineWidth   = 2 + flash * 2;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, 19, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Parpadeo durante invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0) return;
 
@@ -442,7 +465,10 @@ function update(dt) {
         score += a.points;
         explode(a.x, a.y, a.size * 5);
         newAsteroids.push(...a.split());
-        if (!a.special && Math.random() < POWERUP_CHANCE) powerUps.push(new PowerUp(a.x, a.y, 'speed'));
+        if (!a.special && Math.random() < POWERUP_CHANCE) {
+          const type = Math.random() < 0.5 ? 'speed' : 'shield';
+          powerUps.push(new PowerUp(a.x, a.y, type));
+        }
       }
     }
   }
@@ -454,19 +480,26 @@ function update(dt) {
     if (!p.dead && dist(ship, p) < ship.radius + p.radius) {
       p.dead = true;
       if (p.type === 'speed') ship.speedBoost = 5;
+      else if (p.type === 'shield') ship.shieldTime = 5;
     }
   }
   powerUps = powerUps.filter(p => !p.dead);
 
   // Nave vs asteroide
-  if (ship.invincible <= 0) {
-    for (const a of asteroids) {
-      if (dist(ship, a) < ship.radius + a.radius * 0.82) {
-        killShip();
-        break;
-      }
+  for (const a of asteroids) {
+    if (a.dead || dist(ship, a) >= ship.radius + a.radius * 0.82) continue;
+
+    if (ship.shieldTime > 0) {
+      // El escudo absorbe el asteroide: no se divide ni otorga puntos
+      a.dead = true;
+      ship.shieldFlash = 0.2;
+      explode(a.x, a.y, a.size * 5);
+    } else if (ship.invincible <= 0) {
+      killShip();
+      break;
     }
   }
+  asteroids = asteroids.filter(a => !a.dead);
 
   // Nivel completado
   if (!asteroids.some(a => !a.special)) nextLevel();
@@ -499,6 +532,11 @@ function drawHUD() {
   if (ship.speedBoost > 0) {
     ctx.fillStyle = 'rgba(0,255,220,0.95)';
     ctx.fillText(`VELOCIDAD ${ship.speedBoost.toFixed(1)}s`, 14, 46);
+    ctx.fillStyle = '#fff';
+  }
+  if (ship.shieldTime > 0) {
+    ctx.fillStyle = 'rgba(90,170,255,0.95)';
+    ctx.fillText(`ESCUDO ${ship.shieldTime.toFixed(1)}s`, 14, 66);
     ctx.fillStyle = '#fff';
   }
 

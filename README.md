@@ -4,7 +4,7 @@ Clon del clásico arcade **Asteroids** implementado en canvas HTML5 puro, sin de
 
 ## Descripción
 
-Nave espacial en un campo de asteroides con envolvimiento de bordes (el espacio es toroidal). Destruye asteroides para sumar puntos: los grandes se parten en medianos, los medianos en pequeños. Al destruir asteroides puede aparecer el power-up de velocidad. También aparecen estrellas fugaces: asteroides especiales rápidos que desaparecen con el tiempo.
+Nave espacial en un campo de asteroides con envolvimiento de bordes (el espacio es toroidal). Destruye asteroides para sumar puntos: los grandes se parten en medianos, los medianos en pequeños. Al destruir asteroides puede aparecer un power-up de velocidad o de escudo. También aparecen estrellas fugaces: asteroides especiales rápidos que desaparecen con el tiempo.
 
 ## Tecnologías
 
@@ -43,5 +43,6 @@ Luego visita `http://localhost:3000`.
 - 3 vidas con invencibilidad temporal al reaparecer (parpadeo)
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
-- Power-up **Velocidad**: al destruir un asteroide puede aparecer (15% de probabilidad); al recogerlo, la nave se mueve y gira al doble de velocidad durante 5 segundos, con indicador en HUD
+- Power-up **Velocidad** (`V`): al destruir un asteroide puede aparecer (15% de probabilidad, repartido a partes iguales con el escudo); al recogerlo, la nave se mueve y gira al doble de velocidad durante 5 segundos, con indicador en HUD
+- Power-up **Escudo** (`E`): aparece con el mismo 15% de probabilidad; al recogerlo, la nave queda rodeada por un anillo azul durante 5 segundos. Los asteroides que la toquen son absorbidos y desaparecen sin dividirse ni otorgar puntos, y la nave no pierde vidas. El escudo se reinicia al morir o al cambiar de nivel, y se muestra un contador en el HUD
 - **Estrella fugaz**: asteroide especial que aparece cada cierto tiempo desde un borde, se mueve rápido, tiene estela, desaparece con el tiempo o al salir de pantalla, otorga puntos bonus y no se divide
