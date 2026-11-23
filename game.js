@@ -31,7 +31,7 @@ const randInt = (min, max) => Math.floor(rand(min, max + 1));
 
 // ── Bullet ────────────────────────────────────────────────────────────────────
 class Bullet {
-  constructor(x, y, angle) {
+  constructor(x, y, angle, color = '#fff') {
     this.x = x;
     this.y = y;
     const SPEED = 520;
@@ -39,6 +39,7 @@ class Bullet {
     this.vy = Math.sin(angle) * SPEED;
     this.ttl  = 1.1;
     this.radius = 2;
+    this.color = color;
     this.dead = false;
   }
 
@@ -50,7 +51,7 @@ class Bullet {
   }
 
   draw() {
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = this.color;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fill();
@@ -58,6 +59,14 @@ class Bullet {
 }
 
 // ── PowerUp ───────────────────────────────────────────────────────────────────
+const POWERUP_TYPES = ['speed', 'shield', 'triple'];
+
+const POWERUP_STYLES = {
+  speed:  { rgb: '0,255,220',  glyph: 'V' },
+  shield: { rgb: '90,170,255', glyph: 'E' },
+  triple: { rgb: '255,95,210', glyph: '3' },
+};
+
 class PowerUp {
   constructor(x, y, type = 'speed') {
     this.x      = x;
@@ -86,23 +95,21 @@ class PowerUp {
     const pulse = 0.7 + 0.3 * Math.sin(this.age * 5);
     const fade  = this.ttl < 2 ? this.ttl / 2 : 1;
     const alpha = (0.55 + 0.45 * pulse) * fade;
-    const isShield = this.type === 'shield';
-    const color  = isShield ? '90,170,255' : '0,255,220';
-    const letter = isShield ? 'E' : 'V';
+    const { rgb, glyph } = POWERUP_STYLES[this.type] || POWERUP_STYLES.speed;
     ctx.save();
     ctx.translate(this.x, this.y);
-    ctx.strokeStyle = `rgba(${color},${alpha.toFixed(2)})`;
-    ctx.fillStyle   = `rgba(${color},${(alpha * 0.12).toFixed(2)})`;
+    ctx.strokeStyle = `rgba(${rgb},${alpha.toFixed(2)})`;
+    ctx.fillStyle   = `rgba(${rgb},${(alpha * 0.12).toFixed(2)})`;
     ctx.lineWidth   = 1.8;
     ctx.beginPath();
     ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = `rgba(${color},${alpha.toFixed(2)})`;
+    ctx.fillStyle = `rgba(${rgb},${alpha.toFixed(2)})`;
     ctx.font = 'bold 14px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(letter, 0, 1);
+    ctx.fillText(glyph, 0, 1);
     ctx.restore();
   }
 }
@@ -347,6 +354,7 @@ class Ship {
     this.speedBoost    = 0;
     this.shieldTime    = 0;
     this.shieldFlash   = 0;
+    this.tripleShot    = 0;
     this.dead          = false;
   }
 
@@ -357,6 +365,7 @@ class Ship {
     if (this.speedBoost    > 0) this.speedBoost    -= dt;
     if (this.shieldTime    > 0) this.shieldTime    -= dt;
     if (this.shieldFlash   > 0) this.shieldFlash   -= dt;
+    if (this.tripleShot    > 0) this.tripleShot    -= dt;
 
     const boost  = this.speedBoost > 0 ? 2 : 1;
     const ROT    = 3.5 * boost;   // rad/s
@@ -384,6 +393,11 @@ class Ship {
     const NOSE = 21;
     const ox = this.x + Math.cos(this.angle) * NOSE;
     const oy = this.y + Math.sin(this.angle) * NOSE;
+    if (this.tripleShot > 0) {
+      const SPREAD = 0.15;
+      return [-SPREAD, 0, SPREAD].map(offset =>
+        new Bullet(ox, oy, this.angle + offset, '#7df9ff'));
+    }
     return [new Bullet(ox, oy, this.angle)];
   }
 
@@ -596,7 +610,7 @@ function update(dt) {
         explode(a.x, a.y, a.size * 5);
         newAsteroids.push(...a.split());
         if (!a.special && Math.random() < POWERUP_CHANCE) {
-          const type = Math.random() < 0.5 ? 'speed' : 'shield';
+          const type = POWERUP_TYPES[randInt(0, POWERUP_TYPES.length - 1)];
           powerUps.push(new PowerUp(a.x, a.y, type));
         }
       }
@@ -611,6 +625,7 @@ function update(dt) {
       p.dead = true;
       if (p.type === 'speed') ship.speedBoost = 5;
       else if (p.type === 'shield') ship.shieldTime = 5;
+      else if (p.type === 'triple') ship.tripleShot = 5;
     }
   }
   powerUps = powerUps.filter(p => !p.dead);
@@ -650,16 +665,22 @@ function drawHUD() {
 
   ctx.textAlign = 'left';
   ctx.fillText(`SCORE  ${score}`, 14, 26);
+  let hudY = 46;
   if (ship.speedBoost > 0) {
     ctx.fillStyle = 'rgba(0,255,220,0.95)';
-    ctx.fillText(`VELOCIDAD ${ship.speedBoost.toFixed(1)}s`, 14, 46);
-    ctx.fillStyle = '#fff';
+    ctx.fillText(`VELOCIDAD ${ship.speedBoost.toFixed(1)}s`, 14, hudY);
+    hudY += 20;
   }
   if (ship.shieldTime > 0) {
     ctx.fillStyle = 'rgba(90,170,255,0.95)';
-    ctx.fillText(`ESCUDO ${ship.shieldTime.toFixed(1)}s`, 14, 66);
-    ctx.fillStyle = '#fff';
+    ctx.fillText(`ESCUDO ${ship.shieldTime.toFixed(1)}s`, 14, hudY);
+    hudY += 20;
   }
+  if (ship.tripleShot > 0) {
+    ctx.fillStyle = 'rgba(255,95,210,0.95)';
+    ctx.fillText(`TRIPLE ${ship.tripleShot.toFixed(1)}s`, 14, hudY);
+  }
+  ctx.fillStyle = '#fff';
 
   ctx.textAlign = 'center';
   ctx.fillText(`NIVEL ${level}`, W / 2, 26);
