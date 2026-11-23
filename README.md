@@ -29,6 +29,7 @@ Luego visita `http://localhost:3000`.
 | `←` `→`   | Rotar nave |
 | `↑`       | Propulsar  |
 | `Espacio` | Disparar   |
+| `C`       | Cambiar skin de la nave |
 
 ## Puntuación
 
@@ -46,3 +47,4 @@ Luego visita `http://localhost:3000`.
 - Power-up **Velocidad** (`V`): al destruir un asteroide puede aparecer (15% de probabilidad, repartido a partes iguales con el escudo); al recogerlo, la nave se mueve y gira al doble de velocidad durante 5 segundos, con indicador en HUD
 - Power-up **Escudo** (`E`): aparece con el mismo 15% de probabilidad; al recogerlo, la nave queda rodeada por un anillo azul durante 5 segundos. Los asteroides que la toquen son absorbidos y desaparecen sin dividirse ni otorgar puntos, y la nave no pierde vidas. El escudo se reinicia al morir o al cambiar de nivel, y se muestra un contador en el HUD
 - **Estrella fugaz**: asteroide especial que aparece cada cierto tiempo desde un borde, se mueve rápido, tiene estela, desaparece con el tiempo o al salir de pantalla, otorga puntos bonus y no se divide
+- **Skins de nave**: 4 apariencias (CLÁSICA, CAZA, NEÓN y FANTASMA) que se cambian con `C` en cualquier momento; el color del propulsor y los iconos de vidas siguen la skin elegida, que se recuerda entre recargas mediante `localStorage`
