@@ -285,6 +285,31 @@ const SKINS = [
       ctx.closePath();
     },
   },
+  {
+    id: 'titan',
+    name: 'TITÁN',
+    stroke: '#b86cff',
+    fill: 'rgba(184, 108, 255, 0.2)',
+    flame: 'rgba(184, 108, 255, 0.9)',
+    scale: 2,
+    scoreMultiplier: 2,
+    hull() {
+      ctx.beginPath();
+      ctx.moveTo( 20,   0);
+      ctx.lineTo( -8, -11);
+      ctx.lineTo(-13,  -6);
+      ctx.lineTo( -8,   0);
+      ctx.lineTo(-13,   6);
+      ctx.lineTo( -8,  11);
+      ctx.closePath();
+    },
+    detail() {
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-5, 0);
+      ctx.stroke();
+    },
+  },
 ];
 
 const SKIN_STORAGE_KEY = 'asteroids.skin';
@@ -347,7 +372,7 @@ class Ship {
     this.angle  = -Math.PI / 2;
     this.vx     = 0;
     this.vy     = 0;
-    this.radius = 12;
+    this.radius = 12 * (currentSkin().scale || 1);
     this.thrusting     = false;
     this.invincible    = 3;
     this.shootCooldown = 0;
@@ -360,6 +385,7 @@ class Ship {
 
   update(dt) {
     if (this.dead) return;
+    this.radius = 12 * (currentSkin().scale || 1);
     if (this.invincible    > 0) this.invincible    -= dt;
     if (this.shootCooldown > 0) this.shootCooldown -= dt;
     if (this.speedBoost    > 0) this.speedBoost    -= dt;
@@ -390,7 +416,7 @@ class Ship {
   tryShoot() {
     if (this.shootCooldown > 0 || this.dead) return [];
     this.shootCooldown = 0.2;
-    const NOSE = 21;
+    const NOSE = 21 * (currentSkin().scale || 1);
     const ox = this.x + Math.cos(this.angle) * NOSE;
     const oy = this.y + Math.sin(this.angle) * NOSE;
     if (this.tripleShot > 0) {
@@ -406,6 +432,7 @@ class Ship {
 
     // Escudo: anillo centrado en la nave, visible también durante el parpadeo
     if (this.shieldTime > 0) {
+      const scale = currentSkin().scale || 1;
       const flash = this.shieldFlash > 0 ? this.shieldFlash / 0.2 : 0;
       const alpha = Math.min(1, 0.5 + 0.2 * Math.sin(this.shieldTime * 6) + flash * 0.4);
       ctx.save();
@@ -413,7 +440,7 @@ class Ship {
       ctx.fillStyle   = `rgba(90,170,255,${(alpha * 0.08).toFixed(2)})`;
       ctx.lineWidth   = 2 + flash * 2;
       ctx.beginPath();
-      ctx.arc(this.x, this.y, 19, 0, Math.PI * 2);
+      ctx.arc(this.x, this.y, 19 * scale, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -427,10 +454,12 @@ class Ship {
     ctx.rotate(this.angle);
 
     const skin = currentSkin();
-    drawShipSilhouette(skin);
+    const scale = skin.scale || 1;
+    drawShipSilhouette(skin, scale);
 
     // Llama del propulsor
     if (this.thrusting && Math.random() > 0.35) {
+      ctx.scale(scale, scale);
       ctx.beginPath();
       ctx.moveTo(-8, -4);
       ctx.lineTo(-8 - rand(6, 14), 0);
@@ -606,7 +635,7 @@ function update(dt) {
       if (!a.dead && !b.dead && dist(b, a) < a.radius) {
         b.dead = true;
         a.dead = true;
-        score += a.points;
+        score += a.points * (currentSkin().scoreMultiplier || 1);
         explode(a.x, a.y, a.size * 5);
         newAsteroids.push(...a.split());
         if (!a.special && Math.random() < POWERUP_CHANCE) {
@@ -690,7 +719,9 @@ function drawHUD() {
 
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(255,255,255,0.6)';
-  ctx.fillText(`SKIN  ${currentSkin().name}  (C)`, 14, H - 14);
+  const multiplier = currentSkin().scoreMultiplier || 1;
+  const scoreBonus = multiplier > 1 ? `  PUNTOS x${multiplier}` : '';
+  ctx.fillText(`NAVE  ${currentSkin().name}${scoreBonus}  (C)`, 14, H - 14);
 }
 
 function drawOverlay(title, sub) {
