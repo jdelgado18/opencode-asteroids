@@ -29,7 +29,7 @@ Luego visita `http://localhost:3000`.
 | `←` `→`   | Rotar nave |
 | `↑`       | Propulsar  |
 | `Espacio` | Disparar   |
-| `C`       | Cambiar skin de la nave |
+| `C`       | Cambiar nave |
 
 ## Puntuación
 
@@ -48,4 +48,5 @@ Luego visita `http://localhost:3000`.
 - Power-up **Escudo** (`E`): aparece con la misma probabilidad; al recogerlo, la nave queda rodeada por un anillo azul durante 5 segundos. Los asteroides que la toquen son absorbidos y desaparecen sin dividirse ni otorgar puntos, y la nave no pierde vidas. El escudo se reinicia al morir o al cambiar de nivel, y se muestra un contador en el HUD
 - Power-up **Triple** (`3`): comparte la probabilidad de aparición de los otros power-ups; al recogerlo, cada disparo lanza 3 balas en abanico (una al frente y dos desviadas) de color cian durante 5 segundos, con cuenta atrás en el HUD
 - **Estrella fugaz**: asteroide especial que aparece cada cierto tiempo desde un borde, se mueve rápido, tiene estela, desaparece con el tiempo o al salir de pantalla, otorga puntos bonus y no se divide
-- **Skins de nave**: 4 apariencias (CLÁSICA, CAZA, NEÓN y FANTASMA) que se cambian con `C` en cualquier momento; el color del propulsor y los iconos de vidas siguen la skin elegida, que se recuerda entre recargas mediante `localStorage`
+- **Naves seleccionables**: 5 diseños (CLÁSICA, CAZA, NEÓN, FANTASMA y TITÁN) que se cambian con `C` en cualquier momento; el color del propulsor y los iconos de vidas siguen la nave elegida, que se recuerda entre recargas mediante `localStorage`
+- **Nave TITÁN**: nave morada dos veces más grande que las demás. Su mayor tamaño también amplía su área de colisión y, mientras está seleccionada, otorga el doble de puntos por cada asteroide destruido
